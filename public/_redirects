@@ -1,1 +1,5 @@
-/webhook/qualify-pro  https://n8n.dnklabs.xyz/webhook/qualify-pro  200
+# Proxy API requests to n8n webhook
+/webhook/*  https://n8n.dnklabs.xyz/webhook/:splat  200
+
+# SPA fallback - serve index.html for all other routes
+/*  /index.html  200

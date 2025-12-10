@@ -237,9 +237,30 @@ const PreRideForm = ({ onSubmit }) => {
   const [detecting, setDetecting] = useState(false);
 
   const handleDetectLocation = () => {
+    const locations = [
+      'Indiranagar, Bangalore',
+      'Koramangala, Bangalore',
+      'HSR Layout, Bangalore',
+      'Whitefield, Bangalore',
+      'Bandra West, Mumbai',
+      'Andheri East, Mumbai',
+      'Powai, Mumbai',
+      'Connaught Place, Delhi',
+      'Hauz Khas, Delhi',
+      'Punjabi Bagh, Delhi',
+      'Salt Lake, Kolkata',
+      'Park Street, Kolkata',
+      'Anna Nagar, Chennai',
+      'T. Nagar, Chennai',
+      'Jubilee Hills, Hyderabad',
+      'Banjara Hills, Hyderabad',
+      'Aundh, Pune',
+      'Viman Nagar, Pune'
+    ];
+    const randomLocation = locations[Math.floor(Math.random() * locations.length)];
     setDetecting(true);
     setTimeout(() => {
-      setFormData(prev => ({ ...prev, location: 'Indiranagar, Bangalore', locationMethod: 'detect' }));
+      setFormData(prev => ({ ...prev, location: randomLocation, locationMethod: 'detect' }));
       setDetecting(false);
     }, 1200);
   };
@@ -318,6 +339,12 @@ const PreRideForm = ({ onSubmit }) => {
             <option value="">Select a Dealer</option>
             <option value="Downtown Motors">Downtown Motors (2.5 km)</option>
             <option value="Westside Wheels">Westside Wheels (5 km)</option>
+            <option value="Metro Moto Hub">Metro Moto Hub (3.2 km)</option>
+            <option value="Highway Kings">Highway Kings (7.5 km)</option>
+            <option value="Urban Riders">Urban Riders (4.1 km)</option>
+            <option value="Pro Bike World">Pro Bike World (6.8 km)</option>
+            <option value="Central Auto Plaza">Central Auto Plaza (1.8 km)</option>
+            <option value="Champion Motors">Champion Motors (8.3 km)</option>
           </select>
         </div>
 
@@ -853,6 +880,59 @@ const TransitAnimation = ({ onComplete }) => {
   );
 };
 
+// Submitting Animation (prevents double clicks)
+const SubmittingAnimation = () => {
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    const steps = [
+      setTimeout(() => setStep(1), 600),
+      setTimeout(() => setStep(2), 1200),
+      setTimeout(() => setStep(3), 1800),
+    ];
+    return () => steps.forEach(clearTimeout);
+  }, []);
+
+  const stepsList = [
+    { label: "Validating your details...", icon: CheckCircle },
+    { label: "Logging your entry...", icon: ClipboardList },
+    { label: "Connecting to AI Agent...", icon: Zap },
+  ];
+
+  return (
+    <div className="w-full max-w-lg bg-white p-8 rounded-xl shadow-lg border border-gray-100 text-center animate-fade-in">
+      <div className="relative mb-6 inline-block">
+        <div className="absolute inset-0 bg-orange-100 rounded-full animate-ping opacity-75"></div>
+        <div className="relative bg-white p-4 rounded-full border-2 border-orange-100 z-10 shadow-sm">
+          <ClipboardList className="text-orange-500 animate-pulse" size={32} />
+        </div>
+      </div>
+
+      <h3 className="text-xl font-bold text-gray-900 mb-2">Booking Your Test Ride</h3>
+      <p className="text-sm text-gray-500 mb-6">Please wait while we process your request...</p>
+
+      <div className="space-y-3 max-w-xs mx-auto text-left">
+        {stepsList.map((s, idx) => (
+          <div key={idx} className={`flex items-center gap-3 transition-all duration-500 ${step >= idx ? 'opacity-100 transform translate-x-0' : 'opacity-30 transform -translate-x-4'}`}>
+            <div className={`p-1.5 rounded-full ${step > idx ? 'bg-green-100 text-green-600' : step === idx ? 'bg-orange-100 text-orange-600 animate-pulse' : 'bg-gray-100 text-gray-400'}`}>
+              {step > idx ? <CheckCircle size={14} /> : <s.icon size={14} />}
+            </div>
+            <span className={`text-sm font-medium ${step === idx ? 'text-gray-900' : 'text-gray-500'}`}>{s.label}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 pt-4 border-t border-gray-100">
+        <p className="text-xs text-gray-400 flex items-center justify-center gap-1.5">
+          <span className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></span>
+          Processing your request...
+        </p>
+      </div>
+    </div>
+  );
+};
+
+
 const ConversionAnimation = ({ onComplete }) => {
   const [step, setStep] = useState(0);
 
@@ -907,7 +987,7 @@ const ConversionAnimation = ({ onComplete }) => {
 
 // --- Main Components ---
 
-const Dashboard = ({ leads }) => {
+const Dashboard = ({ leads, deleteLead }) => {
   const [expandedId, setExpandedId] = useState(null);
 
   return (
@@ -1058,6 +1138,9 @@ export default function LeadConversionSystem() {
 
   // Handlers for the Journey Flow
   const startJourney = async (formData) => {
+    // Show submitting animation immediately to prevent double-clicks
+    setJourneyStage('submitting');
+
     // 1. Create Base Lead
     const baseLead = {
       id: `L-${1045 + leads.length}`,
@@ -1087,6 +1170,7 @@ export default function LeadConversionSystem() {
     } catch (error) {
       console.error("Stage 1 Webhook Failed:", error);
       alert("Failed to start journey. Please check your connection or try again.");
+      setJourneyStage('captured'); // Go back to form on error
     }
   };
 
@@ -1171,14 +1255,14 @@ export default function LeadConversionSystem() {
       <main className="max-w-5xl mx-auto py-8 px-4">
 
         {activeTab === 'dashboard' ? (
-          <Dashboard leads={leads} />
+          <Dashboard leads={leads} deleteLead={deleteLead} />
         ) : (
           <div className="flex flex-col items-center">
 
             {/* PROGRESS BAR */}
             <div className="w-full max-w-2xl mb-10">
               <div className="flex justify-between text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
-                <span className={journeyStage === 'captured' ? 'text-orange-600' : 'text-green-600'}>1. Capture</span>
+                <span className={['captured', 'submitting'].includes(journeyStage) ? 'text-orange-600' : 'text-green-600'}>1. Capture</span>
                 <span className={['transit', 'at-dealer'].includes(journeyStage) ? 'text-orange-600' : journeyStage === 'captured' ? 'text-gray-300' : 'text-green-600'}>2. Visit</span>
                 <span className={['test-ride-done', 'processing-final'].includes(journeyStage) ? 'text-orange-600' : ['converted'].includes(journeyStage) ? 'text-green-600' : 'text-gray-300'}>3. Feedback</span>
                 <span className={journeyStage === 'converted' ? 'text-orange-600' : 'text-gray-300'}>4. Result</span>
@@ -1187,7 +1271,7 @@ export default function LeadConversionSystem() {
                 <div
                   className="h-full bg-orange-500 transition-all duration-1000 ease-in-out"
                   style={{
-                    width: journeyStage === 'captured' ? '25%' :
+                    width: ['captured', 'submitting'].includes(journeyStage) ? '25%' :
                       ['transit', 'at-dealer'].includes(journeyStage) ? '50%' :
                         ['test-ride-done', 'processing-final'].includes(journeyStage) ? '75%' : '100%'
                   }}
@@ -1198,6 +1282,11 @@ export default function LeadConversionSystem() {
             {/* STAGE 1: CAPTURE */}
             {journeyStage === 'captured' && (
               <PreRideForm onSubmit={startJourney} />
+            )}
+
+            {/* SUBMITTING ANIMATION */}
+            {journeyStage === 'submitting' && (
+              <SubmittingAnimation />
             )}
 
             {/* TRANSIT ANIMATION */}
